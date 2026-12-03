@@ -1,0 +1,16 @@
+# Used for local builds of deploy/huggingface/Dockerfile (the Space itself only receives the needed files)
+.git
+**/__pycache__
+**/*.pyc
+.env
+kaggle.json
+data/*
+!data/samples
+!data/dataset_stats.json
+models/candidates/
+runtime/
+frontend/node_modules
+frontend/dist
+locust/
+notebook/
+tests/

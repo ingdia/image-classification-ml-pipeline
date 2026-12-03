@@ -6,9 +6,11 @@ Swagger docs: http://localhost:8000/docs   (or http://localhost:8080/docs throug
 from __future__ import annotations
 
 import json
+import os
 import socket
 import threading
 import time
+from pathlib import Path
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile, status
 from fastapi.middleware.cors import CORSMiddleware
@@ -234,3 +236,14 @@ def evaluate_live_model():
                   evaluated_at=registry.now_iso(),
                   evaluation_seconds=round(time.perf_counter() - started, 1))
     return result
+
+
+# ---------- dashboard (single-container cloud deployment) ----------
+# Locally nginx serves the React dashboard. On a single-container host (Hugging Face Spaces)
+# the built dashboard is copied into the image and STATIC_DIR points to it. It is mounted last,
+# so every API route above takes precedence.
+_static_dir = os.getenv("STATIC_DIR")
+if _static_dir and Path(_static_dir).is_dir():
+    from fastapi.staticfiles import StaticFiles
+
+    app.mount("/", StaticFiles(directory=_static_dir, html=True), name="dashboard")
