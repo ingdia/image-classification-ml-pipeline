@@ -1,6 +1,6 @@
-# Single-container image for Hugging Face Spaces (Docker SDK).
+# Single-container cloud image (Azure Container Apps, Hugging Face Spaces, any Docker host).
 # The FastAPI API serves both the API (/api/... and /...) and the built React dashboard (/),
-# because a Space runs one container on one port (7860).
+# because these platforms run one container on one port (7860).
 
 # Stage 1: build the React dashboard. VITE_API_URL is empty -> the dashboard calls /api on the same host.
 FROM node:20-alpine AS web

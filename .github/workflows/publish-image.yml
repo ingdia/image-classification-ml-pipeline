@@ -1,0 +1,34 @@
+# Builds the single-container cloud image (API + model + dashboard) and publishes it to
+# GitHub Container Registry, from where Azure Container Apps pulls it.
+name: Publish cloud image
+
+on:
+  push:
+    branches: [main, feature/image-classification-pipeline]
+    paths: ["src/**", "frontend/**", "models/**", "data/samples/**", "data/dataset_stats.json",
+            "scripts/**", "requirements.txt", "deploy/cloud/**", ".github/workflows/publish-image.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: deploy/cloud/Dockerfile
+          push: true
+          tags: |
+            ghcr.io/${{ github.repository }}:latest
+            ghcr.io/${{ github.repository }}:${{ github.sha }}

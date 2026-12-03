@@ -1,6 +1,6 @@
 """Deploy the app to a Hugging Face Space (Docker SDK, free CPU tier).
 
-Uploads only what the image needs: deploy/huggingface/Dockerfile and README.md become the Space's
+Uploads only what the image needs: deploy/cloud/Dockerfile and README.md become the Space's
 Dockerfile and README, plus requirements.txt, src/, scripts/, models/, the committed data files and
 the frontend sources (the dashboard is built inside the Space).
 
@@ -20,9 +20,9 @@ user = api.whoami()["name"]
 repo_id = f"{user}/{SPACE_NAME}"
 api.create_repo(repo_id, repo_type="space", space_sdk="docker", exist_ok=True)
 
-api.upload_file(path_or_fileobj=ROOT / "deploy/huggingface/Dockerfile", path_in_repo="Dockerfile",
+api.upload_file(path_or_fileobj=ROOT / "deploy/cloud/Dockerfile", path_in_repo="Dockerfile",
                 repo_id=repo_id, repo_type="space")
-api.upload_file(path_or_fileobj=ROOT / "deploy/huggingface/README.md", path_in_repo="README.md",
+api.upload_file(path_or_fileobj=ROOT / "deploy/cloud/README.md", path_in_repo="README.md",
                 repo_id=repo_id, repo_type="space")
 api.upload_folder(
     folder_path=ROOT, repo_id=repo_id, repo_type="space",
