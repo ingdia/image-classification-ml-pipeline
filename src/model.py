@@ -101,9 +101,12 @@ def train(model, x_train, y_train, x_val, y_val, epochs: int, fine_tune_epochs: 
 
 def evaluate(model, x, y) -> dict:
     """Accuracy, macro precision/recall/F1, per-class report and confusion matrix."""
-    # small batches keep peak memory low on 512 MB hosts (EVAL_BATCH_SIZE=8 on Render)
-    probs = model.predict(x, batch_size=int(os.getenv("EVAL_BATCH_SIZE", 64)), verbose=0)
-    y_pred = probs.argmax(axis=1)
+    probs = model.predict(x, batch_size=64, verbose=0)
+    return scores(y, probs.argmax(axis=1))
+
+
+def scores(y, y_pred) -> dict:
+    """Classification metrics from true and predicted label ids."""
     precision, recall, f1, _ = precision_recall_fscore_support(
         y, y_pred, average="macro", zero_division=0)
     labels = list(range(NUM_CLASSES))

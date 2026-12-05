@@ -7,6 +7,3 @@ services:
       url: ghcr.io/ingdia/image-classification-ml-pipeline:latest
     plan: free
     healthCheckPath: /health
-    envVars:
-      - key: EVAL_BATCH_SIZE   # keeps /evaluate under the 512 MB memory limit
-        value: "8"
