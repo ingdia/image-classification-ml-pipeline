@@ -49,7 +49,7 @@ export default function PredictTab() {
   return (
     <div className="grid">
       <section className="card stack">
-        <h2>1. Choose a scanned document</h2>
+        <h2 className="step"><span className="step-num">1</span>Choose a scanned document</h2>
         <label
           className={`dropzone ${drag ? "drag" : ""}`}
           onDragOver={(e) => { e.preventDefault(); setDrag(true); }}
@@ -57,58 +57,70 @@ export default function PredictTab() {
           onDrop={(e) => { e.preventDefault(); setDrag(false); choose(e.dataTransfer.files[0]); }}
         >
           <input type="file" accept=".png,.jpg,.jpeg,.tif,.tiff,.bmp" hidden onChange={(e) => choose(e.target.files[0])} />
-          Drop an image here or <u>browse</u> (PNG, JPG, TIFF, BMP)
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12" />
+          </svg>
+          <span><strong>Drop an image here</strong> or <span className="link">browse</span></span>
+          <span>PNG, JPG, TIFF or BMP</span>
         </label>
         {samples.length > 0 && (
           <div>
-            <h3>…or try a test document the model has never seen</h3>
+            <h3>Or try a test document the model has never seen</h3>
             <div className="samples">
               {samples.map((s) => <button key={s.name} onClick={() => pickSample(s)}>{s.label}</button>)}
             </div>
           </div>
         )}
-        {preview && <img className="preview" src={preview} alt="selected document" />}
+        {preview && (
+          <div className="preview-box">
+            <img className="preview" src={preview} alt="selected document" />
+          </div>
+        )}
         <div className="row">
           <button className="primary" disabled={!file || loading} onClick={run}>
             {loading ? "Predicting…" : "Predict document type"}
           </button>
-          {file && <span className="muted">{file.name}</span>}
+          {file && <span className="file-name">{file.name}</span>}
         </div>
         {error && <div className="error">{error}</div>}
       </section>
 
       <section className="card">
-        <h2>2. Prediction</h2>
-        {!result && <p className="muted">The predicted document type and the model's confidence for every type will appear here.</p>}
+        <h2 className="step"><span className="step-num">2</span>Prediction</h2>
+        {!result && <p className="empty">Choose a document and click <strong>Predict</strong> to see its type and the model's confidence for every type.</p>}
         {result && (
           <div className="stack">
             <div>
-              <div className="muted">Predicted type</div>
+              <div className="result-label">Predicted type</div>
               <div className="result-main">{result.predicted_class}</div>
-              <div>Confidence <strong>{pct(result.confidence)}</strong></div>
+              <div className="confidence">
+                <span className="muted">Confidence</span>
+                <div className="progress"><div style={{ width: `${result.confidence * 100}%` }} /></div>
+                <strong>{pct(result.confidence)}</strong>
+              </div>
               {expected && (
-                <div className={expected === result.predicted_class ? "pill ok" : "pill bad"} style={{ display: "inline-block", marginTop: 6 }}>
-                  True type: {expected} — {expected === result.predicted_class ? "correct" : "incorrect"}
+                <div className={expected === result.predicted_class ? "pill ok" : "pill bad"} style={{ marginTop: 10 }}>
+                  True type: {expected} · {expected === result.predicted_class ? "correct" : "incorrect"}
                 </div>
               )}
               {result.confidence < 0.5 && (
-                <div className="notice" style={{ marginTop: 8 }}>Low confidence: in a real lending workflow this document would be sent to a human reviewer.</div>
+                <div className="notice" style={{ marginTop: 10 }}>Low confidence: in a real lending workflow this document would be sent to a human reviewer.</div>
               )}
             </div>
             <div style={{ width: "100%", height: 300 }}>
               <ResponsiveContainer>
                 <BarChart data={chartData} layout="vertical" margin={{ left: 30, right: 20 }}>
-                  <CartesianGrid strokeDasharray="3 3" horizontal={false} />
-                  <XAxis type="number" domain={[0, 100]} unit="%" />
-                  <YAxis type="category" dataKey="name" width={95} />
-                  <Tooltip formatter={(v) => `${v}%`} />
-                  <Bar dataKey="p" name="probability">
-                    {chartData.map((d) => <Cell key={d.name} fill={d.name === result.predicted_class ? "#1f5fbf" : "#a9bcd8"} />)}
+                  <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#e3e7ef" />
+                  <XAxis type="number" domain={[0, 100]} unit="%" tick={{ fontSize: 12, fill: "#64708a" }} />
+                  <YAxis type="category" dataKey="name" width={95} tick={{ fontSize: 12, fill: "#172033" }} />
+                  <Tooltip formatter={(v) => `${v}%`} cursor={{ fill: "#f4f6fa" }} />
+                  <Bar dataKey="p" name="probability" radius={[0, 4, 4, 0]}>
+                    {chartData.map((d) => <Cell key={d.name} fill={d.name === result.predicted_class ? "#2b59c3" : "#c3d0ec"} />)}
                   </Bar>
                 </BarChart>
               </ResponsiveContainer>
             </div>
-            <p className="muted">Model v{result.model_version} · inference {result.inference_ms} ms · container {result.container?.slice(0, 6)}</p>
+            <p className="muted">Model v{result.model_version} · {result.inference_ms} ms · container {result.container?.slice(0, 6)}</p>
           </div>
         )}
       </section>

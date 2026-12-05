@@ -65,7 +65,7 @@ export default function ModelTab() {
   return (
     <div className="stack">
       <section className="card stack">
-        <h2>Live model v{data.current?.version} — test-set performance</h2>
+        <h2>Live model v{data.current?.version}: test-set performance</h2>
         <p className="muted">Measured on {m?.n_samples} held-out test documents that were never used for training (random guessing ≈ 11.1%).</p>
         {m && <MetricsBlock m={m} />}
       </section>
@@ -131,7 +131,7 @@ export default function ModelTab() {
                 <Tooltip />
                 <Legend />
                 <ReferenceLine x={h.fine_tune_start_epoch + 0.5} stroke="#999" strokeDasharray="4 4" label="fine-tuning" />
-                <Line dataKey="train" stroke="#1f5fbf" dot={false} />
+                <Line dataKey="train" stroke="#2b59c3" dot={false} />
                 <Line dataKey="validation" stroke="#e07b39" dot={false} />
               </LineChart>
             </ResponsiveContainer>
