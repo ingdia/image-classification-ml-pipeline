@@ -64,7 +64,7 @@ export default function RetrainTab() {
   return (
     <div className="grid">
       <section className="card stack">
-        <h2>1. Upload new labelled documents</h2>
+        <h2 className="step"><span className="step-num">1</span>Upload new labelled documents</h2>
         <p className="muted">
           Select many images (or a ZIP). For a ZIP with one folder per type (e.g. <code>invoice/a.png</code>) the folder
           name is used as the label; otherwise the type chosen below is used. Every file is validated: image type,
@@ -117,16 +117,18 @@ export default function RetrainTab() {
       </section>
 
       <section className="card stack">
-        <h2>2. Retrain the model</h2>
+        <h2 className="step"><span className="step-num">2</span>Retrain the model</h2>
         <p className="muted">
           Retraining fine-tunes a <strong>copy</strong> of the live model on the original training data plus your uploads,
           then tests it on the same held-out test set. It is promoted only if its accuracy is not more than 1 percentage
           point below the live model; otherwise it is rejected and the live model keeps serving.
         </p>
-        <button className="primary" disabled={running || !pending?.total} onClick={doRetrain}>
-          {running ? "Retraining in progress…" : "Retrain model"}
-        </button>
-        {!pending?.total && !running && <span className="muted">Upload data first to enable retraining.</span>}
+        <div className="row">
+          <button className="primary" disabled={running || !pending?.total} onClick={doRetrain}>
+            {running ? "Retraining in progress…" : "Retrain model"}
+          </button>
+          {!pending?.total && !running && <span className="muted">Upload data first to enable retraining.</span>}
+        </div>
         {error && <div className="error">{error}</div>}
 
         <div>

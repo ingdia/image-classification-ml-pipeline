@@ -4,7 +4,7 @@ import {
 } from "recharts";
 import { api } from "../api.js";
 
-const COLORS = ["#1f5fbf", "#e07b39", "#2a9d8f", "#9b5de5", "#c0392b", "#6c757d", "#d4a017", "#3a86ff", "#8d6e63"];
+const COLORS = ["#2b59c3", "#e07b39", "#2a9d8f", "#9b5de5", "#c0392b", "#6c757d", "#d4a017", "#3a86ff", "#8d6e63"];
 
 // Dataset visualisations: 3 features of the scanned documents, each with an interpretation.
 export default function DataTab() {
@@ -34,14 +34,14 @@ export default function DataTab() {
   return (
     <div className="stack">
       <div className="kpis">
-        <div className="kpi"><div className="label">Total documents</div><div className="value">{stats.total_images}</div></div>
+        <div className="kpi"><div className="label">Total documents</div><div className="value">{stats.total_images.toLocaleString()}</div></div>
         <div className="kpi"><div className="label">Document types</div><div className="value">{classes.length}</div></div>
-        <div className="kpi"><div className="label">Train / Val / Test</div><div className="value">{totals.train} / {totals.val} / {totals.test}</div></div>
-        <div className="kpi"><div className="label">Source</div><div className="value" style={{ fontSize: "0.95rem" }}>RVL-CDIP small-200</div></div>
+        <div className="kpi"><div className="label">Train / Val / Test</div><div className="value">{totals.train.toLocaleString()} <span className="split">/ {totals.val.toLocaleString()} / {totals.test.toLocaleString()}</span></div></div>
+        <div className="kpi"><div className="label">Source</div><div className="value">RVL-CDIP</div></div>
       </div>
 
       <section className="card">
-        <h2>Feature 1 — Class distribution</h2>
+        <h2>Feature 1: Class distribution</h2>
         <div style={{ width: "100%", height: 300 }}>
           <ResponsiveContainer>
             <BarChart data={dist}>
@@ -50,9 +50,9 @@ export default function DataTab() {
               <YAxis />
               <Tooltip />
               <Legend />
-              <Bar dataKey="train" stackId="a" fill="#1f5fbf" />
-              <Bar dataKey="val" stackId="a" fill="#7fa6e0" />
-              <Bar dataKey="test" stackId="a" fill="#c9d8f0" />
+              <Bar dataKey="train" stackId="a" fill="#2b59c3" />
+              <Bar dataKey="val" stackId="a" fill="#7f9ddc" />
+              <Bar dataKey="test" stackId="a" fill="#c3d0ec" />
             </BarChart>
           </ResponsiveContainer>
         </div>
@@ -62,13 +62,13 @@ export default function DataTab() {
             : "The dataset is imbalanced across types."}{" "}
           Accuracy is therefore a fair headline metric and the model cannot score well by always guessing a majority
           class. A real lender's inbox would be imbalanced (far more invoices and forms than resumes), so class
-          weights would be needed in production. Uploaded retraining data can also unbalance the set — the
+          weights would be needed in production. Uploaded retraining data can also unbalance the set, so the
           validation step reports counts per type before retraining.
         </div>
       </section>
 
       <section className="card">
-        <h2>Feature 2 — Page geometry (size and shape)</h2>
+        <h2>Feature 2: Page geometry (size and shape)</h2>
         <div className="grid">
           <div style={{ width: "100%", height: 280 }}>
             <ResponsiveContainer>
@@ -98,15 +98,15 @@ export default function DataTab() {
         </div>
         <div className="insight">
           <strong>Story:</strong> Every scan is exactly 1000 px tall and the mean width per type only ranges from{" "}
-          {Math.min(...widths)} to {Math.max(...widths)} px — all are portrait pages with an aspect ratio of about 1.3.
+          {Math.min(...widths)} to {Math.max(...widths)} px. All are portrait pages with an aspect ratio of about 1.3.
           Page <em>shape</em> carries almost no information about the document type, so the model must learn from
           the <em>layout inside</em> the page. Resizing every page to 224×224 squashes them all the same way, so it
-          does not favour any type — but it does make small text unreadable, which limits accuracy.
+          does not favour any type, but it does make small text unreadable, which limits accuracy.
         </div>
       </section>
 
       <section className="card">
-        <h2>Feature 3 — Ink density and brightness</h2>
+        <h2>Feature 3: Ink density and brightness</h2>
         <div style={{ width: "100%", height: 300 }}>
           <ResponsiveContainer>
             <BarChart data={ink}>
@@ -125,7 +125,7 @@ export default function DataTab() {
           <strong>Story:</strong> Pages are mostly white paper (brightness ≈ {Math.min(...ink.map((i) => i.brightness)).toFixed(0)}–
           {Math.max(...ink.map((i) => i.brightness)).toFixed(0)} out of 255), but the amount of ink differs by type.{" "}
           <strong>{densest.name}</strong> is the densest ({densest.ink}% dark pixels) while <strong>{sparsest.name}</strong> is
-          by far the sparsest ({sparsest.ink}%) — short printed messages with lots of white space, which is why the
+          by far the sparsest ({sparsest.ink}%): short printed messages with lots of white space, which is why the
           model recognises emails well. Letters and memos have almost the same ink density and layout, and they are
           among the types the model confuses most. Ink alone cannot separate all 9 types, which is why a CNN that
           learns spatial layout is used.

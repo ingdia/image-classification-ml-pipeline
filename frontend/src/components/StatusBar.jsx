@@ -23,11 +23,12 @@ export default function StatusBar() {
     return () => { alive = false; clearInterval(id); };
   }, []);
 
-  if (error) return <div className="status"><span className="pill bad">API offline</span></div>;
+  if (error) return <div className="status"><span className="pill bad"><span className="dot" />API offline</span></div>;
   if (!health) return <div className="status"><span className="pill">Connecting…</span></div>;
   return (
     <div className="status" title={checkedAt ? `Last checked ${checkedAt.toLocaleTimeString()}` : ""}>
       <span className={`pill ${health.status === "ok" ? "ok" : "warn"}`}>
+        <span className="dot" />
         {health.status === "ok" ? "Online" : "Degraded"}
       </span>
       <span className="pill">Uptime {formatUptime(health.uptime_seconds)}</span>

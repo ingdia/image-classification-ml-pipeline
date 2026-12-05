@@ -40,6 +40,33 @@ def load_image(source: str | Path | bytes) -> np.ndarray:
     return np.asarray(img, dtype=np.uint8)
 
 
+# Out-of-scope guard. The classifier always picks one of the 9 types (softmax), even for a
+# selfie. Scanned documents are black-and-white or pale paper, so an image where many pixels
+# are strongly coloured is almost certainly a photo, not a document, and is rejected.
+COLOURFUL_PIXEL_SATURATION = 80   # HSV saturation (0-255) above which a pixel counts as "coloured"
+MAX_COLOURFUL_FRACTION = 0.30     # documents stay far below this; photos of people/scenes exceed it
+
+
+def colourful_fraction(source: str | Path | bytes) -> float:
+    """Share of strongly coloured pixels (0 for grayscale scans)."""
+    img = Image.open(io.BytesIO(source) if isinstance(source, (bytes, bytearray)) else source)
+    sat = np.asarray(img.convert("RGB").resize((128, 128)).convert("HSV"))[..., 1]
+    return float((sat > COLOURFUL_PIXEL_SATURATION).mean())
+
+
+def check_looks_like_document(source: str | Path | bytes) -> None:
+    """Raise InvalidImageError for colour photos that are clearly not scanned documents."""
+    try:
+        fraction = colourful_fraction(source)
+    except (UnidentifiedImageError, OSError) as exc:
+        raise InvalidImageError(f"Could not decode image: {exc}") from exc
+    if fraction > MAX_COLOURFUL_FRACTION:
+        raise InvalidImageError(
+            f"This does not look like a scanned document ({fraction:.0%} of the image is strongly "
+            "coloured, documents are black-and-white or pale paper). Please upload a scan or photo "
+            "of a document.")
+
+
 def encode_label(name: str) -> int:
     """Label encoding: class name -> integer index."""
     if name not in CLASS_NAMES:

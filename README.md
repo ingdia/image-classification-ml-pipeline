@@ -11,7 +11,7 @@ African Leadership University – BSE – *Machine Learning Pipeline* summative.
 | | |
 |---|---|
 | Video demo | _YouTube link: to be added_ |
-| Live app | _Deployment URL: to be added_ |
+| Live app | https://doc-classifier-8v6d.onrender.com (dashboard) · [/docs](https://doc-classifier-8v6d.onrender.com/docs) (API) |
 | Notebook | [`notebook/document_classification.ipynb`](notebook/document_classification.ipynb) |
 | Model file | [`models/doc_classifier_v1.h5`](models/) (Keras HDF5) |
 
@@ -284,7 +284,33 @@ python locust/plot_results.py                    # -> locust/results/summary.md 
 
 ## 10. Deployment
 
-_Filled in after deployment._
+**Live:** https://doc-classifier-8v6d.onrender.com, Swagger UI at [/docs](https://doc-classifier-8v6d.onrender.com/docs).
+
+The cloud deployment is a single Docker container on **Render** (free web service) that runs the
+FastAPI backend, the trained model (`models/doc_classifier_v1.h5`) and the built React dashboard:
+
+1. On every push, GitHub Actions ([publish-image.yml](.github/workflows/publish-image.yml)) builds
+   [deploy/cloud/Dockerfile](deploy/cloud/Dockerfile): it builds the React app, installs the API,
+   copies the model and bakes in the 360-image held-out test set (for *Evaluate live model*).
+2. The image is published to GitHub Container Registry:
+   `ghcr.io/ingdia/image-classification-ml-pipeline:latest`.
+3. Render runs that image ([render.yaml](render.yaml)) with `/health` as health check. FastAPI serves
+   the dashboard at `/` and the API at both `/...` and `/api/...`.
+
+Free-tier constraints and how they are handled:
+
+| Constraint | Handling |
+|---|---|
+| 512 MB RAM | Inference uses a compiled `tf.function` (~400 MB resident); *Evaluate* scores the test set one image at a time (peak ~425 MB) |
+| Sleeps after 15 min idle | First request after idle takes ~50 s while the container wakes |
+| 0.1 shared CPU | Predictions take a few hundred ms; evaluation of 360 images takes a few minutes |
+| Retraining needs more memory than 512 MB | Retraining is demonstrated on the local Docker Compose stack (section 6), which uses the same code |
+
+The scaling experiments (section 9) use the local Docker Compose setup with 1-3 API containers behind nginx.
+
+Non-document guard: the classifier is closed-set (it always picks one of the 9 types), so `/predict`
+rejects strongly coloured photos (more than 30% saturated pixels) with a clear message instead of
+labelling, for example, a portrait as a "questionnaire".
 
 ## 11. Limitations
 

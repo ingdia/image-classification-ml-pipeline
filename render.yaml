@@ -1,0 +1,9 @@
+# Render Blueprint: one free web service running the published image (API + dashboard + model).
+services:
+  - type: web
+    name: doc-classifier
+    runtime: image
+    image:
+      url: ghcr.io/ingdia/image-classification-ml-pipeline:latest
+    plan: free
+    healthCheckPath: /health

@@ -18,9 +18,9 @@ from fastapi.responses import FileResponse
 
 from src import config, registry, retrain, upload_validation
 from src.config import ALLOWED_EXTENSIONS, CLASS_NAMES, MAX_UPLOAD_MB
-from src.model import evaluate
+from src.model import scores
 from src.prediction import ModelNotReadyError, get_predictor
-from src.preprocessing import InvalidImageError, is_allowed_file, load_dataset
+from src.preprocessing import InvalidImageError, check_looks_like_document, is_allowed_file, list_labelled_files, load_image
 
 START_TIME = time.time()
 HOSTNAME = socket.gethostname()  # container id -> shows which replica answered
@@ -104,6 +104,7 @@ def predict(file: UploadFile = File(..., description="One scanned document image
         raise HTTPException(status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, f"File exceeds {MAX_UPLOAD_MB} MB")
     started = time.perf_counter()
     try:
+        check_looks_like_document(content)
         result = predictor.predict(content)
     except InvalidImageError as exc:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, str(exc))
@@ -224,14 +225,23 @@ def metrics():
 def evaluate_live_model():
     """Evaluation in production: score the model that is live RIGHT NOW on the held-out test set."""
     try:
-        model = predictor.ensure_loaded()
+        predictor.ensure_loaded()
     except ModelNotReadyError as exc:
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, str(exc))
-    x_test, y_test = load_dataset(config.TEST_DIR)
-    if len(x_test) == 0:
+    files = list_labelled_files(config.TEST_DIR)
+    if not files:
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Test set not available on this server")
+    # one image at a time: keeps memory flat, so evaluation also runs on a 512 MB cloud instance
     started = time.perf_counter()
-    result = evaluate(model, x_test, y_test)
+    y_true, y_pred = [], []
+    for path, label in files:
+        try:
+            probs = predictor.predict_array(load_image(path))["probabilities"]
+        except InvalidImageError:
+            continue
+        y_true.append(label)
+        y_pred.append(CLASS_NAMES.index(max(probs, key=probs.get)))
+    result = scores(y_true, y_pred)
     result.update(model_version=predictor.version, container=HOSTNAME,
                   evaluated_at=registry.now_iso(),
                   evaluation_seconds=round(time.perf_counter() - started, 1))

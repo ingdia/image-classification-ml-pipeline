@@ -98,3 +98,19 @@ def test_api_prefix_is_accepted(client):
     # the cloud dashboard calls the API directly with the /api prefix that nginx strips locally
     resp = client.get("/api/health")
     assert resp.status_code == 200 and resp.json()["model_version"] == 1
+
+
+def test_predict_rejects_colour_photo(client):
+    import io
+
+    import numpy as np
+    from PIL import Image
+
+    rng = np.random.default_rng(0)
+    photo = rng.integers(0, 256, (200, 200, 3), dtype=np.uint8)  # strongly coloured noise
+    photo[..., 2] = 0  # no blue -> high saturation everywhere
+    buf = io.BytesIO()
+    Image.fromarray(photo).save(buf, format="PNG")
+    r = client.post("/predict", files={"file": ("selfie.png", buf.getvalue(), "image/png")})
+    assert r.status_code == 400
+    assert "does not look like a scanned document" in r.json()["detail"]
