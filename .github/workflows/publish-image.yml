@@ -1,5 +1,5 @@
 # Builds the single-container cloud image (API + model + dashboard) and publishes it to
-# GitHub Container Registry, from where Azure Container Apps pulls it.
+# GitHub Container Registry, from where the cloud host (Render) pulls it.
 name: Publish cloud image
 
 on:
@@ -18,6 +18,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Download the held-out test set (baked into the image for /evaluate)
+        run: |
+          pip install huggingface_hub pillow
+          python scripts/download_data.py
       - uses: docker/setup-buildx-action@v3
       - uses: docker/login-action@v3
         with:
