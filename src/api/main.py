@@ -20,7 +20,7 @@ from src import config, registry, retrain, upload_validation
 from src.config import ALLOWED_EXTENSIONS, CLASS_NAMES, MAX_UPLOAD_MB
 from src.model import scores
 from src.prediction import ModelNotReadyError, get_predictor
-from src.preprocessing import InvalidImageError, is_allowed_file, list_labelled_files, load_image
+from src.preprocessing import InvalidImageError, check_looks_like_document, is_allowed_file, list_labelled_files, load_image
 
 START_TIME = time.time()
 HOSTNAME = socket.gethostname()  # container id -> shows which replica answered
@@ -104,6 +104,7 @@ def predict(file: UploadFile = File(..., description="One scanned document image
         raise HTTPException(status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, f"File exceeds {MAX_UPLOAD_MB} MB")
     started = time.perf_counter()
     try:
+        check_looks_like_document(content)
         result = predictor.predict(content)
     except InvalidImageError as exc:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, str(exc))
